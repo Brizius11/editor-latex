@@ -173,3 +173,16 @@ Testo.
 \\end{document}
 ` },
 };
+
+// Gli stessi modelli in inglese: si traducono solo i testi, il codice resta uguale
+const EN = [['Titolo del documento', 'Document title'], ['Nome Cognome', 'Name Surname'], ['Introduzione', 'Introduction'], ['Scrivi qui il testo. Le formule in riga vanno tra dollari:', 'Write your text here. Inline formulas go between dollar signs:'],
+  ['Un’equazione', 'An equation'], ['La serie di Taylor di $f$ in un intorno di $x_0$ è', 'The Taylor series of $f$ around $x_0$ is'], ['L’equazione~\\eqref{eq:taylor} vale dove la serie converge a $f$.', 'Equation~\\eqref{eq:taylor} holds wherever the series converges to $f$.'],
+  ['Un elenco e una tabella', 'A list and a table'], ['Premi \\textbf{Genera PDF} oppure Ctrl+Invio.', 'Press \\textbf{Genera PDF} or Ctrl+Enter.'], ['Gli errori compaiono sotto il codice, con la riga da correggere.', 'Errors appear below the code, with the line to fix.'], ['L’assistente AI propone le modifiche: le applichi tu.', 'The AI assistant suggests changes: you apply them.'],
+  ['Dati di esempio', 'Sample data'], ['Prova & Tempo (s) & Lunghezza (m)', 'Trial & Time (s) & Length (m)'], ['Relazione di laboratorio\\\\\\large Titolo dell’esperienza', 'Laboratory report\\\\\\large Experiment title'], ['Obiettivo', 'Objective'], ['Descrivi che cosa si misura e perché.', 'Describe what is measured and why.'],
+  ['Strumenti e metodo', 'Equipment and method'], ['Strumento, sensibilità', 'Instrument, resolution'], ['{Dati}', '{Data}'], ['Misure (valori di esempio)', 'Measurements (sample values)'], ['Andamento delle misure', 'Trend of the measurements'], ['Analisi e conclusioni', 'Analysis and conclusions'], ['Commenta i risultati e gli errori.', 'Discuss the results and the uncertainties.'],
+  ['Nome dell’Ateneo', 'University name'], ['Titolo della tesi', 'Thesis title'], ['Candidato:', 'Candidate:'], ['Relatore:', 'Supervisor:'], ['Anno accademico', 'Academic year'], ['bibliografia.bib', 'bibliography.bib'], ['capitolo1', 'chapter1'], ['cap:introduzione', 'ch:introduction'], ['Scrivi qui il primo capitolo. Una citazione di esempio:', 'Write your first chapter here. A sample citation:'], ['{Contesto}\nTesto.', '{Background}\nText.'],
+  ['Titolo della presentazione', 'Presentation title'], ['Prima diapositiva', 'First slide'], ['Primo punto', 'First point'], ['Secondo punto, compare dopo', 'Second point, appears later'], ['Da ricordare', 'Remember']];
+const templateFiles = (name, lang) => {
+  const tr = t => lang === 'italian' ? t : EN.reduce((x, [a, b]) => x.replaceAll(a, b), t).replace('[italian]{babel}', `[${lang}]{babel}`);
+  return Object.fromEntries(Object.entries(TEMPLATES[name]).map(([f, t]) => [tr(f), tr(t)]));
+};

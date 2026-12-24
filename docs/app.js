@@ -44,8 +44,8 @@ const need = p => { // aggiunge il pacchetto al preambolo se manca
 const TOOLS = [['Grassetto', () => wrap('\\textbf{', '}')], ['Corsivo', () => wrap('\\textit{', '}')], ['Sezione', () => wrap('\\section{', '}\n')], ['Formula', () => wrap('$', '$')],
   ['Equazione', () => wrap('\\begin{equation}\n  \\label{eq:nome}\n  ', '\n\\end{equation}\n')], ['Elenco', () => wrap('\\begin{itemize}\n  \\item ', '\n\\end{itemize}\n')],
   ['Tabella', () => { need('booktabs'); wrap('\\begin{table}[h]\n  \\centering\n  \\caption{', '}\n  \\begin{tabular}{lcc}\n    \\toprule\n    A & B & C \\\\\n    \\midrule\n    1 & 2 & 3 \\\\\n    \\bottomrule\n  \\end{tabular}\n\\end{table}\n'); }],
-  ['Immagine', () => { tab('fs'); toast('Carica un’immagine, poi premi Inserisci.'); }], ['Trova nel PDF', () => findInPdf()], ['Cerca', () => cm.execCommand('find')], ['Sostituisci', () => cm.execCommand('replace')], ['Annulla', () => cm.undo()], ['Ripeti', () => cm.redo()]];
-$('tools').append(...TOOLS.map(([t, f]) => el('button', { textContent: t, onclick: f })));
+  ['Immagine', () => { tab('fs'); toast('Carica un’immagine, poi premi Inserisci.'); }], ['Lingua', e => langMenu(e), 'langBtn'], ['Trova nel PDF', () => findInPdf()], ['Cerca', () => cm.execCommand('find')], ['Sostituisci', () => cm.execCommand('replace')], ['Annulla', () => cm.undo()], ['Ripeti', () => cm.redo()]];
+$('tools').append(...TOOLS.map(([t, f, id = '']) => el('button', { id, textContent: t, onclick: f })));
 
 /* completamento automatico */
 const CMDS = [...new Set([...TEX_CMDS, ...'section subsection subsubsection paragraph chapter label ref cite footnote textbf textit texttt textsc emph underline item caption centering newpage clearpage tableofcontents maketitle title author date input include usepackage documentclass newcommand renewcommand frac sqrt sum prod int oint lim infty partial nabla alpha beta gamma delta epsilon varepsilon zeta eta theta lambda mu nu xi pi rho sigma tau phi varphi chi psi omega Gamma Delta Theta Lambda Sigma Phi Psi Omega cdot times pm leq geq neq approx equiv in subset cup cap forall exists rightarrow Rightarrow leftrightarrow mapsto left right vec hat bar dot ddot overline mathrm mathbf mathcal quad qquad hspace vspace textwidth linewidth begin end ldots cdots sin cos tan log ln exp'.split(' ').map(c => '\\' + c)])].sort();
@@ -69,7 +69,7 @@ cm.on('inputRead', (c, ch) => { if (!c.state.completionActive && /[\\A-Za-z{,*:]
 let col = null, dbState = 'wait', dirty = false, saveT, saving = false, autoT;
 const setSaved = t => $('saved').textContent = t;
 function changed() { dirty = true; P.updated = Date.now(); clearTimeout(saveT); saveT = setTimeout(save, 900); setSaved('Modifiche in corso…'); if ($('auto').checked) { clearTimeout(autoT); autoT = setTimeout(() => compile(), 1600); } }
-cm.on('change', (c, ch) => { if (ch.origin !== 'setValue') changed(); });
+let langT; cm.on('change', (c, ch) => { if (ch.origin !== 'setValue') changed(); clearTimeout(langT); langT = setTimeout(() => { showLang(); drawQuick(); }, 400); });
 function snapshot() { return { id: P.id, name: P.name, updated: P.updated, files: JSON.stringify(texts()) }; }
 function local() { const s = snapshot(); const ok = store.set('p.' + s.id, s); const list = store.get('list') || {}; list[s.id] = { name: s.name, updated: s.updated }; store.set('list', list); store.set('last', s.id); return ok; }
 async function save() {
@@ -103,9 +103,32 @@ async function openProject(s) {
   if (f['main.tex'] == null) f = { 'main.tex': '', ...f };
   docs = {}; for (const [k, v] of Object.entries(f)) docs[k] = mkDoc(k, v);
   bins = await loadBins(P.id); problems = []; turns = []; $('chat').replaceChildren();
-  $('projName').textContent = P.name; openFile('main.tex'); drawFs(); drawProblems(); store.set('last', P.id); setSaved(''); lastPdf = sync = null; showing++; if (pdf) { pdf.destroy(); pdf = null; $('pages').replaceChildren(waitEl); waitEl.textContent = 'Preparo il PDF…'; } compile();
+  $('projName').textContent = P.name; openFile('main.tex'); showLang(); drawFs(); drawProblems(); drawQuick(); store.set('last', P.id); setSaved(''); lastPdf = sync = null; showing++; if (pdf) { pdf.destroy(); pdf = null; $('pages').replaceChildren(waitEl); waitEl.textContent = 'Preparo il PDF…'; } compile();
 }
-const newProject = (name, tpl) => openProject({ id: uid(), name, files: { ...TEMPLATES[tpl] }, updated: Date.now() }).then(save);
+/* lingua del documento: è quella principale di babel in main.tex */
+const LANGS = { italian: ['Italiano', 'it', 'italiano'], english: ['Inglese (USA)', 'en-US', 'inglese americano'], british: ['Inglese (Regno Unito)', 'en-GB', 'inglese britannico'] };
+const ALIAS = { american: 'english', usenglish: 'english', USenglish: 'english', UKenglish: 'british', ukenglish: 'british' };
+const BABEL = /^([^%\n]*?\\usepackage)(?:\[([^\]]*)\])?(\{babel\})/m;
+const babelOpts = t => { const m = BABEL.exec(t); return m && (m[2] || '').split(',').map(x => x.trim()).filter(Boolean); };
+function docLang() { const o = docs['main.tex'] && babelOpts(docs['main.tex'].getValue()), k = o?.length ? o.at(-1).replace(/^main\s*=\s*/, '') : 'italian'; return LANGS[ALIAS[k] || k] ? ALIAS[k] || k : 'italian'; }
+function setBabel(make) { // cambia solo le opzioni di babel, così Annulla funziona
+  const d = docs['main.tex']; if (!d) return false; const t = d.getValue(), m = BABEL.exec(t);
+  if (m) { const a = m.index + m[1].length, b = m.index + m[0].length - m[3].length; d.replaceRange('[' + make(babelOpts(t)).join(',') + ']', d.posFromIndex(a), d.posFromIndex(b)); return true; }
+  const c = /^[^%\n]*\\documentclass(?:\[[^\]]*\])?\{[^}]*\}/m.exec(t); if (!c) { toast('Manca \\documentclass in main.tex.'); return false; }
+  d.replaceRange('\n\\usepackage[' + make([]).join(',') + ']{babel}', d.posFromIndex(c.index + c[0].length)); return true;
+}
+const sameLang = (o, l) => { const k = o.replace(/^main\s*=\s*/, ''); return (ALIAS[k] || k) === l; };
+function setLang(l) { if (setBabel(o => o.length < 2 ? [l] : [...o.filter(x => !sameLang(x, l)).map(x => x.replace(/^main\s*=\s*/, '')), l])) { changed(); showLang(); toast('Lingua del documento: ' + LANGS[l][2] + '. Il testo già scritto non viene tradotto.'); } }
+function markLang(l) { // solo la selezione, per esempio l'abstract in inglese
+  const s = cm.getSelection(); if (!setBabel(o => o.some(x => sameLang(x, l)) ? o : o.length ? [l, ...o] : [l, 'italian'])) return; const k = babelOpts(docs['main.tex'].getValue()).find(x => sameLang(x, l)).replace(/^main\s*=\s*/, '');
+  cm.replaceSelection(/\n\s*\n/.test(s) ? `\\begin{otherlanguage}{${k}}\n${s.trim()}\n\\end{otherlanguage}` : `\\foreignlanguage{${k}}{${s}}`, 'around'); changed();
+}
+function showLang() { cm.getInputField().lang = LANGS[docLang()][1]; const b = $('langBtn'); if (b) b.textContent = 'Lingua: ' + (docLang() === 'italian' ? 'italiano' : 'inglese'); }
+function langMenu(e) {
+  const now = docLang(), other = now === 'italian' ? 'english' : 'italian', sel = cm.somethingSelected();
+  menu(e.currentTarget, [{ note: 'Lingua del documento' }, ...Object.entries(LANGS).map(([k, v]) => ({ t: v[0], on: k === now, f: () => k !== now && setLang(k) })), '-', sel ? { t: `Segna la selezione come ${LANGS[other][2].split(' ')[0]}`, f: () => markLang(other) } : { note: `Per una parte in ${LANGS[other][2].split(' ')[0]}, selezionala e riapri questo menu.` }]);
+}
+const newProject = (name, tpl, lang = 'italian') => openProject({ id: uid(), name, files: templateFiles(tpl, lang), updated: Date.now() }).then(save);
 
 /* ---------- finestre e menu ---------- */
 function dialog(title, body, ok) {
@@ -128,7 +151,7 @@ addEventListener('keydown', e => { if (e.key === 'Escape') { const b = menuBtn; 
 
 $('projBtn').onclick = () => {
   const list = Object.entries(store.get('list') || {}).sort((a, b) => b[1].updated - a[1].updated);
-  menu($('projBtn'), [{ t: 'Nuovo progetto…', f: async () => { const n = el('input', { value: 'Nuovo documento', maxLength: 80, id: 'npName' }), s = el('select', { id: 'npTpl' }, ...Object.keys(TEMPLATES).map(k => el('option', { textContent: k }))); if (await dialog('Nuovo progetto', [field('Nome', n), field('Modello', s)], 'Crea')) { await save(); newProject(n.value.trim() || 'Senza nome', s.value); } } },
+  menu($('projBtn'), [{ t: 'Nuovo progetto…', f: async () => { const n = el('input', { value: 'Nuovo documento', maxLength: 80, id: 'npName' }), s = el('select', { id: 'npTpl' }, ...Object.keys(TEMPLATES).map(k => el('option', { textContent: k }))), g = el('select', { id: 'npLang' }, ...Object.entries(LANGS).map(([v, t]) => el('option', { value: v, textContent: t[0] }))); g.value = docLang(); if (await dialog('Nuovo progetto', [field('Nome', n), field('Modello', s), field('Lingua del documento', g)], 'Crea')) { await save(); newProject(n.value.trim() || 'Senza nome', s.value, g.value); } } },
     { t: 'Rinomina…', f: async () => { const n = el('input', { value: P.name, maxLength: 80, id: 'rnName' }); if (await dialog('Rinomina progetto', [field('Nome', n)], 'Rinomina') && n.value.trim()) { P.name = $('projName').textContent = n.value.trim(); P.updated = Date.now(); save(); } } },
     { t: 'Duplica', f: async () => { await save(); const b = bins, s = snapshot(); const id = uid(); await bin('readwrite', x => x.put(b, id)); await openProject({ ...s, id, name: s.name + ' (copia)', updated: Date.now() }); save(); } },
     { t: 'Elimina…', f: async () => { if (!await dialog('Eliminare “' + P.name + '”?', [el('p', { textContent: 'Il progetto e i suoi file non si potranno recuperare.' })], 'Elimina')) return; const id = P.id, l = store.get('list') || {}; delete l[id]; store.set('list', l); store.del('p.' + id); bin('readwrite', x => x.delete(id)); clearTimeout(saveT); dirty = false; if (col) col.doc(id).delete().catch(() => toast('Eliminato solo da questo browser.')); const n = Object.entries(l).sort((a, b) => b[1].updated - a[1].updated)[0], v = n && store.get('p.' + n[0]); v ? openProject(v) : newProject('Il mio documento', 'Articolo'); } },
@@ -452,7 +475,8 @@ async function ask(q, { only } = {}) {
   ctl = new AbortController(); $('send').textContent = 'Ferma'; const mine = P.id;
   const hist = turns.slice(-6); while (hist.length && hist[0].role !== 'user') hist.shift();
   const rules = aiMode === 'copy' ? RULES.replace('esattamente così, fuori da ogni recinto ```:', 'esattamente così. Racchiudi ogni blocco in un recinto di codice ```, così resta intatto quando lo copio:') : RULES;
-  const input = [{ role: 'user', content: rules }, ...hist, { role: 'user', content: `STATO ATTUALE DEL PROGETTO\n\n${context(only)}\n\nRICHIESTA: ${q}${img ? '\nÈ allegata un’immagine: se contiene formule, tabelle o appunti, trascrivili in LaTeX con precisione.' : ''}` }];
+  const lang = LANGS[docLang()][2];
+  const input = [{ role: 'user', content: rules + `\nIl documento è in ${lang}: scrivi in ${lang} il testo che inserisci nel documento, salvo richiesta diversa. Le spiegazioni restano nella lingua della richiesta.` }, ...hist, { role: 'user', content: `STATO ATTUALE DEL PROGETTO\n\n${context(only)}\n\nRICHIESTA: ${q}${img ? '\nÈ allegata un’immagine: se contiene formule, tabelle o appunti, trascrivili in LaTeX con precisione.' : ''}` }];
   try {
     const { text, truncated } = await sample(input, { cache: false, signal: ctl.signal, ...(img ? { images: img } : {}), onText: ({ text }) => {
       const cut = text.search(/^<{5,}/m), n = (text.match(/^>{5,}/gm) || []).length; const near = chat.scrollHeight - chat.scrollTop - chat.clientHeight < 80;
@@ -467,7 +491,7 @@ async function ask(q, { only } = {}) {
 }
 const fixAll = () => ask('Correggi tutti gli errori della compilazione.');
 function drawQuick() {
-  const err = problems.some(p => p.level === 'error'), sel = cm.somethingSelected(); const L = !sample ? [] : [err && ['Correggi gli errori', fixAll], sel && ['Migliora la selezione', () => ask('Migliora lo stile e la chiarezza del testo selezionato, senza cambiarne il significato.')], sel && ['Traduci in inglese', () => ask('Traduci in inglese il testo selezionato, lasciando intatti i comandi LaTeX.')], !sel && ['Continua a scrivere', () => ask('Continua il testo dal punto in cui si trova il cursore, con lo stesso tono.')], !sel && ['Controlla l’italiano', () => ask('Correggi ortografia e grammatica del testo, senza cambiare lo stile.')], ['Spiega il codice', () => ask(sel ? 'Spiega in modo semplice il codice selezionato.' : 'Spiega in modo semplice che cosa fa il preambolo.')]].filter(Boolean);
+  const err = problems.some(p => p.level === 'error'), sel = cm.somethingSelected(); const it = docLang() === 'italian'; const L = !sample ? [] : [err && ['Correggi gli errori', fixAll], sel && ['Migliora la selezione', () => ask('Migliora lo stile e la chiarezza del testo selezionato, senza cambiarne il significato.')], sel && [it ? 'Traduci in inglese' : 'Traduci in italiano', () => ask((it ? 'Traduci in inglese' : 'Traduci in italiano') + ' il testo selezionato, lasciando intatti i comandi LaTeX.')], !sel && ['Continua a scrivere', () => ask('Continua il testo dal punto in cui si trova il cursore, con lo stesso tono.')], !sel && [it ? 'Controlla l’italiano' : 'Controlla l’inglese', () => ask('Correggi ortografia e grammatica del testo, senza cambiare lo stile.')], ['Spiega il codice', () => ask(sel ? 'Spiega in modo semplice il codice selezionato.' : 'Spiega in modo semplice che cosa fa il preambolo.')]].filter(Boolean);
   $('quick').replaceChildren(...L.map(([t, f]) => el('button', { textContent: t, onclick: f }))); $('ask').hidden = !sample;
   if (!sample && !$('chat').children.length) $('chat').replaceChildren(el('p', { className: 'empty', id: 'noai', textContent: aiWait ? 'Collego l’assistente…' : '' })); else if (sample) $('noai')?.remove();
 }
@@ -481,7 +505,7 @@ $('q').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing
 async function start(d) {
   bar('hbar', false); bar('vbar', true); if (store.get('auto') === false) $('auto').checked = false; $('compile').title = isMac ? 'Cmd+Invio' : 'Ctrl+Invio';
   const last = store.get('last'), s = d && d.p ? d.p : last && store.get('p.' + last);
-  boot(); await openProject(s || { id: uid(), name: 'Il mio documento', files: { ...TEMPLATES.Articolo }, updated: Date.now(), fresh: true });
+  boot(); await openProject(s || { id: uid(), name: 'Il mio documento', files: templateFiles('Articolo', 'italian'), updated: Date.now(), fresh: true });
   if (d && d.q) $('q').value = d.q;
   window.claude?.hot?.snapshot?.(() => ({ p: { ...snapshot(), fresh: P.fresh }, q: $('q').value }));
   drawQuick(); pickAI();
