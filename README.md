@@ -14,3 +14,7 @@ Motore: TeXlyre BusyTeX 1.4.1 (AGPL-3.0), https://github.com/TeXlyre/texlyre-bus
 ## Fuori da Claude
 
 `docs/` è un sito statico: si può ospitare ovunque (HTTPS). Fuori da Claude l'assistente usa un servizio con API in stile OpenAI (`ai.js`): ogni persona inserisce la propria chiave, che resta nel suo browser. Non mettere mai una chiave nei file del sito.
+
+## Licenze
+
+Codice dell’app: AGPL-3.0 (`LICENSE`). Componenti e pacchetti inclusi hanno le proprie licenze: vedi `docs/licenze.html` e `docs/licenze/`, rigenerabili con `build/licenze.py`.
