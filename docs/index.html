@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Editor LaTeX</title>
+<meta name="claude:search" content="Editor LaTeX nel browser, simile a Overleaf: si scrive il codice a sinistra e il PDF compilato con pdfLaTeX compare a destra. Con il tasto destro si passa dal PDF alla riga di codice e viceversa. Elenca gli errori con riga, spiegazione in italiano e consiglio. Un assistente AI corregge gli errori e scrive codice LaTeX, proponendo modifiche da approvare; si può usare Claude o un’altra AI. Gestisce progetti, file .bib e immagini. Aspetto bianco e blu oltremare.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Spectral:wght@500&display=swap">
+<link rel="stylesheet" href="lib/codemirror.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <button id="projBtn" class="proj" aria-haspopup="menu" aria-expanded="false" title="Progetti"><span id="projName">Editor LaTeX</span><svg width="12" height="8" aria-hidden="true"><path d="M1 1l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  <span id="saved" class="saved" role="status"></span>
+  <div class="seg" id="viewSeg"><button data-view="code" aria-pressed="true">Codice</button><button data-view="pdf" aria-pressed="false">PDF</button></div>
+  <label class="auto"><input type="checkbox" id="auto" checked> Compila da solo</label>
+  <button id="compile" class="main" title="Ctrl+Invio">Genera PDF</button>
+  <button id="dlBtn" aria-haspopup="menu" aria-expanded="false" hidden>Scarica</button>
+  <claude-comment></claude-comment><claude-share></claude-share>
+</header>
+<main id="app" data-view="code">
+  <section id="left">
+    <div class="tools" id="tools" role="toolbar" aria-label="Inserisci"></div>
+    <div class="files" id="files" role="tablist" aria-label="File aperti"></div>
+    <div id="editor"></div>
+    <div id="hbar" role="separator" aria-orientation="horizontal" aria-label="Altezza del pannello" tabindex="0"></div>
+    <div id="drawer">
+      <nav role="tablist" aria-label="Pannello" id="dtabs">
+        <button role="tab" data-tab="problems" aria-selected="true">Problemi <b id="count" hidden></b></button>
+        <button role="tab" data-tab="ai" aria-selected="false">Assistente AI</button>
+        <button role="tab" data-tab="fs" aria-selected="false">File</button>
+        <button role="tab" data-tab="log" aria-selected="false">Registro</button>
+      </nav>
+      <div class="pane" id="p-problems" role="tabpanel"></div>
+      <div class="pane" id="p-ai" role="tabpanel" hidden>
+        <div class="aibar"><label for="aiSel">Rispondi con</label><select id="aiSel"></select><button id="aiSet" hidden>Imposta</button></div>
+        <div id="chat" aria-live="polite"></div>
+        <div id="quick"></div>
+        <form id="ask">
+          <div id="att" hidden></div>
+          <textarea id="q" rows="2" placeholder="Es. aggiungi una tabella con i risultati, spiega questo errore…" aria-label="Richiesta all’assistente"></textarea>
+          <button type="button" id="clip" hidden title="Allega la foto di una formula o di un appunto">Foto</button>
+          <button class="main" id="send">Invia</button>
+          <input type="file" id="imgIn" accept="image/*" hidden>
+        </form>
+      </div>
+      <div class="pane" id="p-fs" role="tabpanel" hidden></div>
+      <div class="pane" id="p-log" role="tabpanel" hidden><pre id="log">Il registro di TeX compare dopo la prima compilazione.</pre></div>
+    </div>
+  </section>
+  <div id="vbar" role="separator" aria-orientation="vertical" aria-label="Larghezza dell’editor" tabindex="0"></div>
+  <section id="right">
+    <div class="pbar">
+      <span id="status" role="status">Preparo il motore LaTeX…</span>
+      <button id="stop" hidden>Interrompi</button>
+      <span class="zoom"><button id="zout" aria-label="Riduci">−</button><button id="zfit" title="Adatta alla larghezza">100%</button><button id="zin" aria-label="Ingrandisci">+</button></span>
+    </div>
+    <div id="prog"><i></i></div>
+    <div id="pages" tabindex="0" aria-label="Anteprima PDF"><p class="wait" id="wait">Al primo avvio scarico pdfLaTeX (circa 21 MB). Intanto puoi già scrivere.</p></div>
+  </section>
+</main>
+<div id="menu" role="menu" hidden></div>
+<dialog id="dlg"><form method="dialog"><h2 id="dlgT"></h2><div id="dlgB"></div><p class="row"><button value="no" id="dlgNo">Annulla</button><button value="ok" class="main" id="dlgOk"></button></p></form></dialog>
+<input type="file" id="upIn" multiple hidden>
+<div id="toast" role="status" hidden></div>
+<script src="lib/fflate.js"></script>
+<script src="lib/codemirror.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="texlog.js"></script>
+<script src="synctex.js"></script>
+<script src="templates.js"></script>
+<script src="ai.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

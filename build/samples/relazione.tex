@@ -1,0 +1,27 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{graphicx,xcolor,booktabs,array,multirow,tabularx,longtable}
+\usepackage{geometry}\geometry{margin=2.5cm}
+\usepackage{siunitx,enumitem,caption,subcaption,float,fancyhdr,listings}
+\usepackage{hyperref}
+\usepackage[italian]{cleveref}
+\newtheorem{teorema}{Teorema}
+\title{Relazione}\author{Io}\date{\today}
+\begin{document}\maketitle\tableofcontents
+\begin{abstract}Perché così è, sviluppo di un'applicazione straordinariamente complicata.\end{abstract}
+\section{Uno}\label{s} Vedi \cref{s,e} e \eqref{e}. \textbf{bold} \textit{it} \textsc{Sc} \texttt{tt} \emph{\textbf{bi}} \textsf{ss}
+\begin{equation}\label{e} \int_0^\infty e^{-x^2}\,dx=\frac{\sqrt\pi}{2} \quad \mathbb R \mathcal L \mathfrak g \bm x\end{equation}
+\begin{align} a&=\SI{9.81}{m/s^2} & b&=\qty{3e4}{\kilo\hertz}\end{align}
+\begin{teorema}ok\end{teorema}
+\begin{itemize}\item a\end{itemize}\begin{enumerate}\item a\end{enumerate}
+\begin{table}[H]\centering\caption{T}\begin{tabular}{lSr}\toprule a&{b}&c\\\midrule 1&2.5&3\\\bottomrule\end{tabular}\end{table}
+\begin{lstlisting}[language=Python]
+def f(x): return x
+\end{lstlisting}
+\footnote{nota}\url{https://a.it}
+\begin{thebibliography}{9}\bibitem{k} K\end{thebibliography}\cite{k}
+\end{document}
